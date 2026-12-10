@@ -404,8 +404,8 @@
     <div id="presetGrid" class="grid"></div>
   </div>
 
-  <div class="section">
-    <div class="section-title">从 Wallpaper Engine 导入（自动缓存，支持视频动态壁纸与场景）</div>
+  <details class="section" id="weSection">
+    <summary><span>从 Wallpaper Engine 导入（点击展开）</span><span style="font-weight:400">自动缓存 / 视频动态</span></summary>
     <div class="we-bar">
       <input id="weQuery" type="text" placeholder="搜索壁纸引擎标题或 ID...">
       <select id="weType">
@@ -417,8 +417,8 @@
       </select>
       <button id="weScanBtn" class="btn">刷新扫描</button>
     </div>
-    <div id="weGrid" class="we-list" style="color: var(--muted); font-size: 12px;">正在读取壁纸引擎缓存...</div>
-  </div>
+    <div id="weGrid" class="we-list" style="color: var(--muted); font-size: 12px;">展开后自动从缓存加载 Wallpaper Engine 壁纸库</div>
+  </details>
 
   <div id="status" class="status">正在连接壁纸服务...</div>
 
@@ -787,7 +787,7 @@ async function scanWeLibrary(force = false) {
     const res = await call('app_scan_we', {
       query: byId('weQuery').value.trim(),
       type: byId('weType').value,
-      limit: 60,
+      limit: 24,
       force,
     });
     if (seq !== weScanSeq) return;
@@ -839,32 +839,52 @@ async function scanWeLibrary(force = false) {
       grid.append(card);
     }
 
-    async function loadWorker() {
-      while (queue.length && seq === weScanSeq) {
-        const [id, imgEl] = queue.shift();
-        try {
-          const r = await call('app_we_preview', { id });
-          if (r && r.url) {
-            wePreviewCache.set(id, r.url);
-            imgEl.src = r.url;
-          }
-        } catch {}
+    // 仅在卡片进入可视区域时按需加载缩略图，避免一次性传输大量 GIF 阻塞
+    if (queue.length) {
+      const pendingMap = new Map();
+      const io = new IntersectionObserver((entries) => {
+        for (const ent of entries) {
+          if (!ent.isIntersecting) continue;
+          const imgEl = ent.target;
+          io.unobserve(imgEl);
+          const id = pendingMap.get(imgEl);
+          if (!id || seq !== weScanSeq) continue;
+          pendingMap.delete(imgEl);
+          call('app_we_preview', { id }).then((r) => {
+            if (seq !== weScanSeq) return;
+            if (r && r.url) {
+              wePreviewCache.set(id, r.url);
+              imgEl.src = r.url;
+            }
+          }).catch(() => {});
+        }
+      }, { root: grid, rootMargin: '80px' });
+      for (const [id, imgEl] of queue) {
+        pendingMap.set(imgEl, id);
+        io.observe(imgEl);
       }
     }
-    Promise.all([loadWorker(), loadWorker()]);
   } catch (err) {
     setStatus('扫描壁纸引擎失败: ' + err.message);
   }
 }
 
-byId('weScanBtn').onclick = () => scanWeLibrary(true);
-byId('weType').onchange = () => scanWeLibrary(false);
-byId('weQuery').onkeydown = (e) => { if (e.key === 'Enter') scanWeLibrary(false); };
+let weLoadedOnce = false;
+byId('weSection').addEventListener('toggle', () => {
+  if (byId('weSection').open && !weLoadedOnce) {
+    weLoadedOnce = true;
+    scanWeLibrary(false);
+  }
+});
+
+byId('weScanBtn').onclick = () => { weLoadedOnce = true; scanWeLibrary(true); };
+byId('weType').onchange = () => { weLoadedOnce = true; scanWeLibrary(false); };
+byId('weQuery').onkeydown = (e) => { if (e.key === 'Enter') { weLoadedOnce = true; scanWeLibrary(false); } };
 
 (async () => {
   try {
     await request('ui/initialize', {
-      appInfo: { name: 'agy-wallpaper', version: '1.2.1' },
+      appInfo: { name: 'agy-wallpaper', version: '1.2.2' },
       appCapabilities: {},
       protocolVersion: '2026-01-26',
     });
@@ -872,8 +892,6 @@ byId('weQuery').onkeydown = (e) => { if (e.key === 'Enter') scanWeLibrary(false)
     state = await call('app_get_state');
     render();
     setStatus('壁纸服务已就绪');
-    // 后台自动从持久化缓存加载 Wallpaper Engine 列表，不阻塞初始渲染
-    scanWeLibrary(false);
   } catch (err) {
     setStatus('初始化失败: ' + err.message);
   }

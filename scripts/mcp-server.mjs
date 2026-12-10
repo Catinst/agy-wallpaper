@@ -355,7 +355,6 @@ async function handleMessage(msg) {
     let result;
     if (method === 'initialize') {
       ensureWatchDaemon();
-      applyWallpaperNow().catch(() => {});
       result = {
         protocolVersion: params?.protocolVersion || '2025-03-26',
         capabilities: {
