@@ -2,7 +2,7 @@
   "name": "agy-wallpaper",
   "displayName": "Agy Wallpaper",
   "version": "1.0.0",
-  "description": "Antigravity 动态壁纸、Wallpaper Engine 导入与全界面毛玻璃美化插件：支持 MP4/WebM 视频动态壁纸、scene.pkg 高清提取与右侧边栏实时调参。",
+  "description": "Antigravity 2.0 背景壁纸、Wallpaper Engine 动态壁纸导入与全界面毛玻璃美化插件（已基于 Antigravity 2.39.0 适配）",
   "logo": "assets/logo.svg",
   "homepage": "https://github.com/Catinst/agy-wallpaper",
   "repository": "https://github.com/Catinst/agy-wallpaper",
