@@ -1,7 +1,7 @@
 <div align="center">
   <img src="assets/logo.svg" width="80" height="80" alt="Agy Wallpaper Logo" />
   <h1>Agy Wallpaper</h1>
-  <p><strong>Antigravity 2.0 背景壁纸、Wallpaper Engine 动态壁纸导入与全界面毛玻璃美化插件（已基于 Antigravity 2.39.0 适配）</strong></p>
+  <p><strong>Antigravity 2.0 背景壁纸、Wallpaper Engine 动态壁纸导入与全界面毛玻璃美化插件</strong></p>
 
   <p>
     <a href="https://github.com/Catinst/agy-wallpaper/releases"><img src="https://img.shields.io/github/v/release/Catinst/agy-wallpaper?style=flat-square&color=38bdf8&label=Release" alt="Release" /></a>
