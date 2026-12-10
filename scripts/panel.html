@@ -312,9 +312,19 @@
       <span id="sidebarBlurVal" class="val">16px</span>
     </div>
     <div class="slider-row">
+      <span>侧栏透明度</span>
+      <input id="sidebarAlphaRange" type="range" min="0.05" max="0.85" step="0.02" value="0.42">
+      <span id="sidebarAlphaVal" class="val">0.42</span>
+    </div>
+    <div class="slider-row">
       <span>输入框模糊</span>
       <input id="composerBlurRange" type="range" min="0" max="80" step="1" value="20">
       <span id="composerBlurVal" class="val">20px</span>
+    </div>
+    <div class="slider-row">
+      <span>输入框透明</span>
+      <input id="composerAlphaRange" type="range" min="0.05" max="0.85" step="0.02" value="0.28">
+      <span id="composerAlphaVal" class="val">0.28</span>
     </div>
     <div class="toggle-row">
       <span>设置背景模糊</span>
@@ -395,35 +405,15 @@
       <select id="videoQualitySelect">
         <option value="low">省电 (播视频免实时模糊 · 最低GPU)</option>
         <option value="medium">均衡 (播视频模糊≤8px · 推荐)</option>
-        <option value="high">全特效 (完整大半径模糊 · 高GPU)</option>
-        <option value="custom">自定义 (完全自由配置)</option>
+        <option value="high">全特效 (不限上限 · 高GPU)</option>
+        <option value="custom">自定义 (自设视频模糊上限)</option>
       </select>
     </div>
-    <div id="customQualityBox" hidden style="margin:6px 0 8px;padding:8px;border:1px solid rgba(255,255,255,0.1);border-radius:8px;background:rgba(0,0,0,0.18);">
+    <div id="customQualityBox" hidden>
       <div class="slider-row">
-        <span>视频侧栏模糊</span>
-        <input id="cvSidebarBlurRange" type="range" min="0" max="80" step="1" value="6">
-        <span id="cvSidebarBlurVal" class="val">6px</span>
-      </div>
-      <div class="slider-row">
-        <span>视频输入模糊</span>
-        <input id="cvComposerBlurRange" type="range" min="0" max="80" step="1" value="12">
-        <span id="cvComposerBlurVal" class="val">12px</span>
-      </div>
-      <div class="slider-row">
-        <span>视频弹窗模糊</span>
-        <input id="cvDialogBlurRange" type="range" min="0" max="80" step="1" value="12">
-        <span id="cvDialogBlurVal" class="val">12px</span>
-      </div>
-      <div class="slider-row">
-        <span>侧栏透明度</span>
-        <input id="sidebarAlphaRange" type="range" min="0.05" max="0.85" step="0.02" value="0.42">
-        <span id="sidebarAlphaVal" class="val">0.42</span>
-      </div>
-      <div class="slider-row">
-        <span>输入框透明度</span>
-        <input id="composerAlphaRange" type="range" min="0.05" max="0.85" step="0.02" value="0.28">
-        <span id="composerAlphaVal" class="val">0.28</span>
+        <span>视频模糊上限</span>
+        <input id="videoBlurCapRange" type="range" min="0" max="80" step="1" value="12">
+        <span id="videoBlurCapVal" class="val">12px</span>
       </div>
     </div>
     <div class="slider-row">
@@ -509,8 +499,7 @@ let state = {
     objectFit: 'cover', flip: false, posX: 50, posY: 50, zoom: 100,
     videoPaused: false, playbackRate: 1, videoVolume: 0,
     pauseOnHidden: true, pauseOnBlur: true, videoQuality: 'medium',
-    customVideoSidebarBlur: 6, customVideoComposerBlur: 12, customVideoDialogBlur: 12,
-    sidebarAlpha: 0.42, composerAlpha: 0.28,
+    videoBlurCap: 12, sidebarAlpha: 0.42, composerAlpha: 0.28,
     activeId: '',
   },
   presets: [],
@@ -653,12 +642,8 @@ function render() {
   const qVal = config.videoQuality || 'medium';
   byId('videoQualitySelect').value = qVal;
   byId('customQualityBox').hidden = qVal !== 'custom';
-  byId('cvSidebarBlurRange').value = config.customVideoSidebarBlur ?? 6;
-  byId('cvSidebarBlurVal').textContent = `${config.customVideoSidebarBlur ?? 6}px`;
-  byId('cvComposerBlurRange').value = config.customVideoComposerBlur ?? 12;
-  byId('cvComposerBlurVal').textContent = `${config.customVideoComposerBlur ?? 12}px`;
-  byId('cvDialogBlurRange').value = config.customVideoDialogBlur ?? 12;
-  byId('cvDialogBlurVal').textContent = `${config.customVideoDialogBlur ?? 12}px`;
+  byId('videoBlurCapRange').value = config.videoBlurCap ?? 12;
+  byId('videoBlurCapVal').textContent = `${config.videoBlurCap ?? 12}px`;
   byId('sidebarAlphaRange').value = config.sidebarAlpha ?? 0.42;
   byId('sidebarAlphaVal').textContent = Number(config.sidebarAlpha ?? 0.42).toFixed(2);
   byId('composerAlphaRange').value = config.composerAlpha ?? 0.28;
@@ -793,9 +778,7 @@ function scheduleSliderUpdate() {
   byId('rateVal').textContent = `${Number(byId('rateRange').value).toFixed(2)}x`;
   const v = Number(byId('volRange').value);
   byId('volVal').textContent = v <= 0 ? '静音' : `${v}%`;
-  byId('cvSidebarBlurVal').textContent = `${byId('cvSidebarBlurRange').value}px`;
-  byId('cvComposerBlurVal').textContent = `${byId('cvComposerBlurRange').value}px`;
-  byId('cvDialogBlurVal').textContent = `${byId('cvDialogBlurRange').value}px`;
+  byId('videoBlurCapVal').textContent = `${byId('videoBlurCapRange').value}px`;
   byId('sidebarAlphaVal').textContent = Number(byId('sidebarAlphaRange').value).toFixed(2);
   byId('composerAlphaVal').textContent = Number(byId('composerAlphaRange').value).toFixed(2);
   updatePreview();
@@ -815,9 +798,7 @@ function scheduleSliderUpdate() {
       zoom: Number(byId('zoomRange').value),
       playbackRate: Number(byId('rateRange').value),
       videoVolume: Number(byId('volRange').value),
-      customVideoSidebarBlur: Number(byId('cvSidebarBlurRange').value),
-      customVideoComposerBlur: Number(byId('cvComposerBlurRange').value),
-      customVideoDialogBlur: Number(byId('cvDialogBlurRange').value),
+      videoBlurCap: Number(byId('videoBlurCapRange').value),
       sidebarAlpha: Number(byId('sidebarAlphaRange').value),
       composerAlpha: Number(byId('composerAlphaRange').value),
     }, '参数已实时更新');
@@ -885,8 +866,7 @@ for (const id of [
   'dimRange', 'sidebarBlurRange', 'composerBlurRange', 'dialogBlurRange',
   'wpBlurRange', 'brightnessRange', 'saturateRange', 'contrastRange',
   'posXRange', 'posYRange', 'zoomRange', 'rateRange', 'volRange',
-  'cvSidebarBlurRange', 'cvComposerBlurRange', 'cvDialogBlurRange',
-  'sidebarAlphaRange', 'composerAlphaRange',
+  'videoBlurCapRange', 'sidebarAlphaRange', 'composerAlphaRange',
 ]) {
   byId(id).oninput = scheduleSliderUpdate;
 }
