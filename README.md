@@ -3,7 +3,7 @@
   <h1>Agy Wallpaper</h1>
   <p><strong>Antigravity 2.0 自定义壁纸与毛玻璃主题插件</strong></p>
   <p>零侵入 CDP 运行时注入 · 自定义壁纸库 · 右侧边栏可视化控制台 · 暗度/侧栏/输入框/设置弹窗独立毛玻璃调参</p>
-  <p>v1.1.0 | MIT License | Antigravity 2.34+ (已适配 2.39.0) | Node.js &gt;= 22 | Windows / macOS / Linux</p>
+  <p>v1.2.0 | MIT License | Antigravity 2.34+ (已适配 2.39.0) | Node.js &gt;= 22 | Windows / macOS / Linux</p>
   <p>
     <a href="#主要特性">主要特性</a> |
     <a href="#快速安装">快速安装</a> |
@@ -37,6 +37,8 @@
   - **侧栏模糊**（`0 ~ 80px`）：左侧边栏与右侧插件面板统一毛玻璃；
   - **输入框模糊**（`0 ~ 80px`）：内附实时仿真输入框预览，底部按钮保持原生通透无叠框；
   - **设置弹窗背景模糊**：独立开关 + 模糊度滑条（`0 ~ 80px`），控制设置等模态框的毛玻璃效果；
+  - **画面调色与布局**（图/视频通用）：背景自身虚化（`0~30px`）、亮度（`30~150%`）、饱和度（`0~200%`）、对比度（`50~150%`）、填充模式（`cover` / `contain` / `fill`）与水平镜像翻转；
+  - **视频播放控制**：一键暂停/播放、倍速（`0.25x~2.0x`）、音量调节（默认静音）及**窗口失焦/隐藏自动暂停**以节省 GPU；
   - **插件页吸顶栏羽化过渡**：采用 `::before` 伪元素与 `mask-image` 渐变羽化，滚屏不叠字、底边无硬切。
 - **零外部依赖**：纯 Node.js 22+ 原生 `fetch` 与 `WebSocket` 实现，无需 `npm install`。
 
@@ -127,4 +129,5 @@
 ## 致谢与参考
 
 - 插件架构、安装器与文档规范参考：[WhiteBr1ck/agy-powertools](https://github.com/WhiteBr1ck/agy-powertools)、[Aster-Sirius-gemigemi/agy-meme](https://github.com/Aster-Sirius-gemigemi/agy-meme)
+- Wallpaper Engine 扫描与画面/视频播放调节设计参考：[elysia395/dsh-wallpaper-engine](https://github.com/elysia395/dsh-wallpaper-engine)
 - 开源协议：[MIT License](LICENSE)

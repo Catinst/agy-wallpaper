@@ -40,7 +40,7 @@ function serializeState(extra = {}) {
       weId: p.weId || '',
       size: p.size || 0,
       createdAt: p.createdAt,
-      previewUrl: getPresetDataUrl(p),
+      hasPreview: Boolean(p.file),
     })),
     ...extra,
   };
@@ -90,6 +90,16 @@ const TOOLS = [
         composerBlur: { type: 'number', description: '输入框模糊像素（0 到 100，推荐 16~48）' },
         dialogBlurEnabled: { type: 'boolean', description: '是否启用设置弹窗背景模糊' },
         dialogBlur: { type: 'number', description: '设置弹窗模糊像素（0 到 100，推荐 16~48）' },
+        wallpaperBlur: { type: 'number', description: '背景壁纸自身虚化像素（0 到 40）' },
+        brightness: { type: 'number', description: '背景亮度百分比（30 到 150，默认 100）' },
+        saturate: { type: 'number', description: '背景饱和度百分比（0 到 200，默认 100）' },
+        contrast: { type: 'number', description: '背景对比度百分比（50 到 150，默认 100）' },
+        objectFit: { type: 'string', description: '填充模式（cover / contain / fill）' },
+        flip: { type: 'boolean', description: '是否水平镜像翻转背景' },
+        videoPaused: { type: 'boolean', description: '视频壁纸是否暂停' },
+        playbackRate: { type: 'number', description: '视频播放倍速（0.25 到 2.0，默认 1）' },
+        videoVolume: { type: 'number', description: '视频音量（0 到 100，默认 0 静音）' },
+        pauseOnBlur: { type: 'boolean', description: '窗口失焦/隐藏时是否自动暂停视频以省资源' },
       },
     },
   },
@@ -119,7 +129,13 @@ const TOOLS = [
   // 以下为面板 UI 专用工具（对模型隐藏）
   {
     name: 'app_get_state',
-    description: '获取壁纸面板完整状态与预览图',
+    description: '获取壁纸面板轻量状态（不含原图 base64）',
+    inputSchema: { type: 'object', properties: {} },
+    _meta: { ui: { visibility: ['app'] } },
+  },
+  {
+    name: 'app_preset_preview',
+    description: '按需获取单张已收藏壁纸的预览图',
     inputSchema: { type: 'object', properties: {} },
     _meta: { ui: { visibility: ['app'] } },
   },
@@ -171,26 +187,20 @@ async function handleToolCall(name, args = {}) {
   switch (name) {
     case 'wallpaper_panel': {
       ensureWatchDaemon();
-      const applyRes = await applyWallpaperNow().catch((e) => ({ applied: false, reason: e.message }));
+      applyWallpaperNow().catch(() => {});
       const st = getState();
       return {
         content: [{ type: 'text', text: `已打开壁纸设置面板（当前状态：${st.config.enabled ? '已开启' : '已关闭'}，共 ${st.presets.length} 张预设）。` }],
-        structuredContent: { ok: true, config: st.config, presetCount: st.presets.length, applyRes },
+        structuredContent: { ok: true, config: st.config, presetCount: st.presets.length },
       };
     }
     case 'wallpaper_status': {
       const { config, presets } = getState();
       const watchPid = isWatchRunning() || null;
       const summary = {
-        enabled: config.enabled,
-        activeId: config.activeId,
-        dim: config.dim,
-        sidebarBlur: config.sidebarBlur,
-        composerBlur: config.composerBlur,
-        dialogBlurEnabled: config.dialogBlurEnabled,
-        dialogBlur: config.dialogBlur,
+        ...config,
         watchPid,
-        presets: presets.map((p) => ({ id: p.id, name: p.name, size: p.size || 0 })),
+        presets: presets.map((p) => ({ id: p.id, name: p.name, kind: p.kind || 'image', size: p.size || 0 })),
       };
       return { content: [{ type: 'text', text: JSON.stringify(summary, null, 2) }], structuredContent: summary };
     }
@@ -244,6 +254,12 @@ async function handleToolCall(name, args = {}) {
     }
     case 'app_get_state': {
       const payload = serializeState();
+      return { content: [{ type: 'text', text: JSON.stringify(payload) }], structuredContent: payload };
+    }
+    case 'app_preset_preview': {
+      const { presets } = getState();
+      const p = presets.find((x) => x.id === args.id);
+      const payload = { id: args.id, url: p ? getPresetDataUrl(p) : '' };
       return { content: [{ type: 'text', text: JSON.stringify(payload) }], structuredContent: payload };
     }
     case 'app_update_style': {

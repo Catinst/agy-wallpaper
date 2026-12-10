@@ -238,6 +238,36 @@
     grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
     gap: 8px;
   }
+  details.section > summary {
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    user-select: none;
+  }
+  details.section[open] > summary {
+    margin-bottom: 8px;
+  }
+  .inline-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 6px 0;
+  }
+  .inline-row select {
+    padding: 3px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: rgba(0, 0, 0, 0.35);
+    color: inherit;
+    font: inherit;
+    font-size: 12px;
+  }
   .status {
     font-size: 12px;
     color: var(--muted);
@@ -279,6 +309,67 @@
       <span id="dialogBlurVal" class="val">16px</span>
     </div>
   </div>
+
+  <details class="section" id="colorSection">
+    <summary><span>画面调色与布局（点击展开）</span><span style="font-weight:400">虚化 / 亮度 / 填充</span></summary>
+    <div class="slider-row">
+      <span>背景虚化</span>
+      <input id="wpBlurRange" type="range" min="0" max="30" step="1" value="0">
+      <span id="wpBlurVal" class="val">0px</span>
+    </div>
+    <div class="slider-row">
+      <span>亮度</span>
+      <input id="brightnessRange" type="range" min="30" max="150" step="2" value="100">
+      <span id="brightnessVal" class="val">100%</span>
+    </div>
+    <div class="slider-row">
+      <span>饱和度</span>
+      <input id="saturateRange" type="range" min="0" max="200" step="5" value="100">
+      <span id="saturateVal" class="val">100%</span>
+    </div>
+    <div class="slider-row">
+      <span>对比度</span>
+      <input id="contrastRange" type="range" min="50" max="150" step="2" value="100">
+      <span id="contrastVal" class="val">100%</span>
+    </div>
+    <div class="inline-row">
+      <span>填充模式</span>
+      <select id="objectFitSelect">
+        <option value="cover">铺满裁剪 (cover)</option>
+        <option value="contain">完整居中 (contain)</option>
+        <option value="fill">拉伸铺满 (fill)</option>
+      </select>
+    </div>
+    <div class="inline-row">
+      <span>水平镜像翻转</span>
+      <div style="display:flex;gap:6px;">
+        <button id="flipToggleBtn" class="mini-switch" data-on="false">未翻转</button>
+        <button id="resetColorBtn" class="mini-switch">重置画面</button>
+      </div>
+    </div>
+  </details>
+
+  <details class="section" id="videoSection">
+    <summary><span>🎬 视频播放控制（动态壁纸）</span><span id="videoStateHint" style="font-weight:400">待机</span></summary>
+    <div class="inline-row">
+      <span>播放状态</span>
+      <button id="videoPauseBtn" class="mini-switch" data-on="true">播放中</button>
+    </div>
+    <div class="slider-row">
+      <span>播放倍速</span>
+      <input id="rateRange" type="range" min="0.25" max="2" step="0.05" value="1">
+      <span id="rateVal" class="val">1.00x</span>
+    </div>
+    <div class="slider-row">
+      <span>视频音量</span>
+      <input id="volRange" type="range" min="0" max="100" step="2" value="0">
+      <span id="volVal" class="val">静音</span>
+    </div>
+    <div class="inline-row">
+      <span>失焦自动暂停（省 GPU）</span>
+      <button id="pauseOnBlurBtn" class="mini-switch" data-on="true">已开启</button>
+    </div>
+  </details>
 
   <div class="section">
     <div class="section-title">输入框毛玻璃实时预览</div>
@@ -332,8 +423,20 @@
 const byId = (id) => document.getElementById(id);
 const pending = new Map();
 let serial = 0;
-let state = { config: { enabled: true, dim: 0.5, sidebarBlur: 16, composerBlur: 20, dialogBlurEnabled: true, dialogBlur: 16, activeId: '' }, presets: [] };
+let state = {
+  config: {
+    enabled: true, dim: 0.5, sidebarBlur: 16, composerBlur: 20,
+    dialogBlurEnabled: true, dialogBlur: 16,
+    wallpaperBlur: 0, brightness: 100, saturate: 100, contrast: 100,
+    objectFit: 'cover', flip: false,
+    videoPaused: false, playbackRate: 1, videoVolume: 0, pauseOnBlur: true,
+    activeId: '',
+  },
+  presets: [],
+};
 let sliderTimer = null;
+const presetPreviewCache = new Map();
+let presetRenderSeq = 0;
 
 function request(method, params) {
   const id = ++serial;
@@ -372,8 +475,9 @@ function updatePreview() {
   const comp = byId('previewComposer');
   const dim = Number(byId('dimRange').value);
   const cBlur = Number(byId('composerBlurRange').value);
-  if (active && active.previewUrl && config.enabled) {
-    stage.style.backgroundImage = `linear-gradient(rgba(0,0,0,${dim}), rgba(0,0,0,${dim})), url("${active.previewUrl}")`;
+  const previewUrl = active ? (active.previewUrl || presetPreviewCache.get(active.id) || '') : '';
+  if (previewUrl && config.enabled) {
+    stage.style.backgroundImage = `linear-gradient(rgba(0,0,0,${dim}), rgba(0,0,0,${dim})), url("${previewUrl}")`;
   } else {
     stage.style.backgroundImage = 'none';
     stage.style.backgroundColor = '#0d0d11';
@@ -404,22 +508,60 @@ function render() {
   byId('dialogBlurRange').disabled = !dOn;
   byId('dialogBlurRange').value = config.dialogBlur ?? 16;
   byId('dialogBlurVal').textContent = `${config.dialogBlur ?? 16}px`;
+
+  // 画面调色与布局
+  byId('wpBlurRange').value = config.wallpaperBlur ?? 0;
+  byId('wpBlurVal').textContent = `${config.wallpaperBlur ?? 0}px`;
+  byId('brightnessRange').value = config.brightness ?? 100;
+  byId('brightnessVal').textContent = `${config.brightness ?? 100}%`;
+  byId('saturateRange').value = config.saturate ?? 100;
+  byId('saturateVal').textContent = `${config.saturate ?? 100}%`;
+  byId('contrastRange').value = config.contrast ?? 100;
+  byId('contrastVal').textContent = `${config.contrast ?? 100}%`;
+  byId('objectFitSelect').value = config.objectFit || 'cover';
+  const flipOn = Boolean(config.flip);
+  byId('flipToggleBtn').dataset.on = String(flipOn);
+  byId('flipToggleBtn').textContent = flipOn ? '已翻转' : '未翻转';
+
+  // 视频播放控制
+  const activePreset = presets.find((p) => p.id === config.activeId);
+  const isVideoActive = Boolean(activePreset && activePreset.kind === 'video');
+  byId('videoStateHint').textContent = isVideoActive ? (config.videoPaused ? '已暂停' : '播放中') : '非视频壁纸';
+  const playing = !config.videoPaused;
+  byId('videoPauseBtn').dataset.on = String(playing);
+  byId('videoPauseBtn').textContent = playing ? '播放中' : '已暂停';
+  byId('rateRange').value = config.playbackRate ?? 1;
+  byId('rateVal').textContent = `${Number(config.playbackRate ?? 1).toFixed(2)}x`;
+  const vol = config.videoVolume ?? 0;
+  byId('volRange').value = vol;
+  byId('volVal').textContent = vol <= 0 ? '静音' : `${vol}%`;
+  const pob = config.pauseOnBlur !== false;
+  byId('pauseOnBlurBtn').dataset.on = String(pob);
+  byId('pauseOnBlurBtn').textContent = pob ? '已开启' : '已关闭';
+
   updatePreview();
 
+  const seq = ++presetRenderSeq;
   const grid = byId('presetGrid');
   grid.replaceChildren();
   if (!presets.length) {
-    grid.textContent = '暂无壁纸，请先上传或导入图片。';
+    grid.textContent = '暂无壁纸，请先上传或从 Wallpaper Engine 导入。';
     return;
   }
+  const lazyQueue = [];
   for (const p of presets) {
     const card = document.createElement('div');
     card.className = 'card' + (p.id === config.activeId ? ' active' : '');
     card.onclick = () => applyPatch({ activeId: p.id, enabled: true }, `已切换壁纸：${p.name}`);
 
     const img = new Image();
-    img.src = p.previewUrl || '';
     img.alt = p.name;
+    const cached = p.previewUrl || presetPreviewCache.get(p.id);
+    if (cached) {
+      img.src = cached;
+    } else if (p.hasPreview !== false) {
+      lazyQueue.push([p.id, img]);
+    }
 
     if (p.kind === 'video') {
       const badge = document.createElement('span');
@@ -441,6 +583,7 @@ function render() {
       e.stopPropagation();
       try {
         setStatus('正在删除...');
+        presetPreviewCache.delete(p.id);
         state = await call('app_delete_preset', { id: p.id });
         render();
         setStatus('已删除壁纸预设');
@@ -451,6 +594,24 @@ function render() {
     foot.append(name, del);
     card.append(img, foot);
     grid.append(card);
+  }
+
+  // 异步懒加载缩略图，避免启动时阻塞 IPC
+  if (lazyQueue.length) {
+    async function worker() {
+      while (lazyQueue.length && seq === presetRenderSeq) {
+        const [id, imgEl] = lazyQueue.shift();
+        try {
+          const r = await call('app_preset_preview', { id });
+          if (r && r.url) {
+            presetPreviewCache.set(id, r.url);
+            imgEl.src = r.url;
+            if (id === state.config.activeId) updatePreview();
+          }
+        } catch {}
+      }
+    }
+    Promise.all([worker(), worker()]);
   }
 }
 
@@ -473,6 +634,13 @@ function scheduleSliderUpdate() {
   byId('sidebarBlurVal').textContent = `${byId('sidebarBlurRange').value}px`;
   byId('composerBlurVal').textContent = `${byId('composerBlurRange').value}px`;
   byId('dialogBlurVal').textContent = `${byId('dialogBlurRange').value}px`;
+  byId('wpBlurVal').textContent = `${byId('wpBlurRange').value}px`;
+  byId('brightnessVal').textContent = `${byId('brightnessRange').value}%`;
+  byId('saturateVal').textContent = `${byId('saturateRange').value}%`;
+  byId('contrastVal').textContent = `${byId('contrastRange').value}%`;
+  byId('rateVal').textContent = `${Number(byId('rateRange').value).toFixed(2)}x`;
+  const v = Number(byId('volRange').value);
+  byId('volVal').textContent = v <= 0 ? '静音' : `${v}%`;
   updatePreview();
   clearTimeout(sliderTimer);
   sliderTimer = setTimeout(() => {
@@ -481,6 +649,12 @@ function scheduleSliderUpdate() {
       sidebarBlur: Number(byId('sidebarBlurRange').value),
       composerBlur: Number(byId('composerBlurRange').value),
       dialogBlur: Number(byId('dialogBlurRange').value),
+      wallpaperBlur: Number(byId('wpBlurRange').value),
+      brightness: Number(byId('brightnessRange').value),
+      saturate: Number(byId('saturateRange').value),
+      contrast: Number(byId('contrastRange').value),
+      playbackRate: Number(byId('rateRange').value),
+      videoVolume: Number(byId('volRange').value),
     }, '参数已实时更新');
   }, 150);
 }
@@ -495,10 +669,36 @@ byId('dialogBlurToggleBtn').onclick = () => {
   applyPatch({ dialogBlurEnabled: next }, next ? '已启用设置背景模糊' : '已关闭设置背景模糊');
 };
 
-byId('dimRange').oninput = scheduleSliderUpdate;
-byId('sidebarBlurRange').oninput = scheduleSliderUpdate;
-byId('composerBlurRange').oninput = scheduleSliderUpdate;
-byId('dialogBlurRange').oninput = scheduleSliderUpdate;
+byId('objectFitSelect').onchange = () => {
+  applyPatch({ objectFit: byId('objectFitSelect').value }, '填充模式已更新');
+};
+
+byId('flipToggleBtn').onclick = () => {
+  const next = !state.config.flip;
+  applyPatch({ flip: next }, next ? '已开启水平镜像' : '已取消水平镜像');
+};
+
+byId('resetColorBtn').onclick = () => {
+  applyPatch({ wallpaperBlur: 0, brightness: 100, saturate: 100, contrast: 100, objectFit: 'cover', flip: false }, '已重置画面参数');
+};
+
+byId('videoPauseBtn').onclick = () => {
+  const next = !state.config.videoPaused;
+  applyPatch({ videoPaused: next }, next ? '视频已暂停' : '视频已恢复播放');
+};
+
+byId('pauseOnBlurBtn').onclick = () => {
+  const next = state.config.pauseOnBlur === false;
+  applyPatch({ pauseOnBlur: next }, next ? '已开启失焦自动暂停' : '已关闭失焦自动暂停');
+};
+
+for (const id of [
+  'dimRange', 'sidebarBlurRange', 'composerBlurRange', 'dialogBlurRange',
+  'wpBlurRange', 'brightnessRange', 'saturateRange', 'contrastRange',
+  'rateRange', 'volRange',
+]) {
+  byId(id).oninput = scheduleSliderUpdate;
+}
 
 const dropZone = byId('dropZone');
 const fileInput = byId('fileInput');
