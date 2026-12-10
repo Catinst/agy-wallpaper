@@ -397,12 +397,15 @@
   </div>
 
   <div class="section">
-    <div class="section-title">已收藏壁纸（点击切换）</div>
+    <div class="inline-row" style="margin:0 0 8px;">
+      <div class="section-title" style="margin:0;">已收藏壁纸（点击切换）</div>
+      <button id="openPresetsDirBtn" class="mini-switch" title="在资源管理器中打开已导入壁纸目录">📂 打开目录</button>
+    </div>
     <div id="presetGrid" class="grid"></div>
   </div>
 
   <div class="section">
-    <div class="section-title">从 Wallpaper Engine 导入（支持视频动态壁纸与场景预览）</div>
+    <div class="section-title">从 Wallpaper Engine 导入（自动缓存，支持视频动态壁纸与场景）</div>
     <div class="we-bar">
       <input id="weQuery" type="text" placeholder="搜索壁纸引擎标题或 ID...">
       <select id="weType">
@@ -412,9 +415,9 @@
         <option value="image">图片</option>
         <option value="web">网页</option>
       </select>
-      <button id="weScanBtn" class="btn">扫描</button>
+      <button id="weScanBtn" class="btn">刷新扫描</button>
     </div>
-    <div id="weGrid" class="we-list" style="color: var(--muted); font-size: 12px;">点击「扫描」自动发现本机 Steam Wallpaper Engine 壁纸库</div>
+    <div id="weGrid" class="we-list" style="color: var(--muted); font-size: 12px;">正在读取壁纸引擎缓存...</div>
   </div>
 
   <div id="status" class="status">正在连接壁纸服务...</div>
@@ -575,6 +578,19 @@ function render() {
     const name = document.createElement('span');
     name.className = 'card-name';
     name.textContent = p.name;
+    const locate = document.createElement('button');
+    locate.className = 'del-btn';
+    locate.title = p.kind === 'video' ? '在资源管理器中定位原视频文件' : '在资源管理器中定位壁纸文件';
+    locate.textContent = '📂';
+    locate.onclick = async (e) => {
+      e.stopPropagation();
+      try {
+        await call('app_open_dir', { id: p.id });
+        setStatus(`已打开「${p.name}」所在目录`);
+      } catch (err) {
+        setStatus('打开目录失败: ' + err.message);
+      }
+    };
     const del = document.createElement('button');
     del.className = 'del-btn';
     del.title = '删除预设';
@@ -591,7 +607,7 @@ function render() {
         setStatus(err.message);
       }
     };
-    foot.append(name, del);
+    foot.append(name, locate, del);
     card.append(img, foot);
     grid.append(card);
   }
@@ -751,18 +767,28 @@ byId('importPathBtn').onclick = async () => {
   }
 };
 
+byId('openPresetsDirBtn').onclick = async () => {
+  try {
+    await call('app_open_dir', {});
+    setStatus('已打开壁纸收藏目录');
+  } catch (err) {
+    setStatus('打开目录失败: ' + err.message);
+  }
+};
+
 const wePreviewCache = new Map();
 let weScanSeq = 0;
 
-async function scanWeLibrary() {
+async function scanWeLibrary(force = false) {
   const seq = ++weScanSeq;
   const grid = byId('weGrid');
   try {
-    setStatus('正在扫描本机 Wallpaper Engine 壁纸库...');
+    if (force) setStatus('正在重新扫描本机 Wallpaper Engine 壁纸库...');
     const res = await call('app_scan_we', {
       query: byId('weQuery').value.trim(),
       type: byId('weType').value,
       limit: 60,
+      force,
     });
     if (seq !== weScanSeq) return;
     grid.replaceChildren();
@@ -770,10 +796,10 @@ async function scanWeLibrary() {
       grid.textContent = res.roots && res.roots.length
         ? '未找到匹配的 Wallpaper Engine 壁纸。'
         : '未检测到本机 Steam Wallpaper Engine 安装目录。';
-      setStatus(`扫描完成：共 0 项`);
+      if (force) setStatus('扫描完成：共 0 项');
       return;
     }
-    setStatus(`已发现 ${res.total} 项 Wallpaper Engine 壁纸（当前显示 ${res.items.length} 项）`);
+    setStatus(`${res.fromCache ? '已从缓存加载' : '已刷新扫描'} ${res.total} 项 Wallpaper Engine 壁纸`);
     const queue = [];
     for (const item of res.items) {
       const card = document.createElement('div');
@@ -831,14 +857,14 @@ async function scanWeLibrary() {
   }
 }
 
-byId('weScanBtn').onclick = scanWeLibrary;
-byId('weType').onchange = scanWeLibrary;
-byId('weQuery').onkeydown = (e) => { if (e.key === 'Enter') scanWeLibrary(); };
+byId('weScanBtn').onclick = () => scanWeLibrary(true);
+byId('weType').onchange = () => scanWeLibrary(false);
+byId('weQuery').onkeydown = (e) => { if (e.key === 'Enter') scanWeLibrary(false); };
 
 (async () => {
   try {
     await request('ui/initialize', {
-      appInfo: { name: 'agy-wallpaper', version: '1.0.0' },
+      appInfo: { name: 'agy-wallpaper', version: '1.2.1' },
       appCapabilities: {},
       protocolVersion: '2026-01-26',
     });
@@ -846,6 +872,8 @@ byId('weQuery').onkeydown = (e) => { if (e.key === 'Enter') scanWeLibrary(); };
     state = await call('app_get_state');
     render();
     setStatus('壁纸服务已就绪');
+    // 后台自动从持久化缓存加载 Wallpaper Engine 列表，不阻塞初始渲染
+    scanWeLibrary(false);
   } catch (err) {
     setStatus('初始化失败: ' + err.message);
   }

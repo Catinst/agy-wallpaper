@@ -13,6 +13,7 @@ import {
   getState,
   isWatchRunning,
   logLine,
+  openPresetLocation,
   updateConfig,
 } from '../lib/wallpaper-core.mjs';
 import {
@@ -181,6 +182,12 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: {} },
     _meta: { ui: { visibility: ['app'] } },
   },
+  {
+    name: 'app_open_dir',
+    description: '在系统文件管理器中打开壁纸目录或定位具体壁纸/视频文件',
+    inputSchema: { type: 'object', properties: {} },
+    _meta: { ui: { visibility: ['app'] } },
+  },
 ];
 
 async function handleToolCall(name, args = {}) {
@@ -294,10 +301,13 @@ async function handleToolCall(name, args = {}) {
         query: args.query || '',
         type: args.type || '',
         limit: args.limit || 60,
+        force: Boolean(args.force),
       });
       const payload = {
         roots: res.roots,
         total: res.total,
+        fromCache: res.fromCache,
+        cachedAt: res.cachedAt,
         items: res.items.map((x) => ({
           id: x.id,
           title: x.title,
@@ -322,6 +332,10 @@ async function handleToolCall(name, args = {}) {
       const applyRes = await applyWallpaperNow().catch((e) => ({ applied: false, reason: e.message }));
       const payload = serializeState({ applyRes });
       return { content: [{ type: 'text', text: JSON.stringify(payload) }], structuredContent: payload };
+    }
+    case 'app_open_dir': {
+      const res = openPresetLocation(args.id || '');
+      return { content: [{ type: 'text', text: JSON.stringify(res) }], structuredContent: res };
     }
     default:
       throw new Error(`未知工具: ${name}`);
