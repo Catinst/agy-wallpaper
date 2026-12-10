@@ -1,8 +1,8 @@
 {
   "name": "agy-wallpaper",
   "displayName": "Agy Wallpaper",
-  "version": "1.3.8",
-  "description": "Antigravity 自定义壁纸与毛玻璃主题插件：支持 Steam Wallpaper Engine 壁纸库扫描与 MP4/WebM 视频动态壁纸播放，右侧边栏实时调参面板及零闪烁热更新。",
+  "version": "1.0.0",
+  "description": "Antigravity 动态壁纸、Wallpaper Engine 导入与全界面毛玻璃美化插件：支持 MP4/WebM 视频动态壁纸、scene.pkg 高清提取与右侧边栏实时调参。",
   "logo": "assets/logo.svg",
   "homepage": "https://github.com/Catinst/agy-wallpaper",
   "repository": "https://github.com/Catinst/agy-wallpaper",
