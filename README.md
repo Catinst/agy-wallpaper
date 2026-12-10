@@ -3,7 +3,7 @@
   <h1>Agy Wallpaper</h1>
   <p><strong>Antigravity 2.0 自定义壁纸与毛玻璃主题插件</strong></p>
   <p>零侵入 CDP 运行时注入 · 自定义壁纸库 · 右侧边栏可视化控制台 · 暗度/侧栏/输入框/设置弹窗独立毛玻璃调参</p>
-  <p>v1.0.0 | MIT License | Antigravity 2.34+ (已适配 2.39.0) | Node.js &gt;= 22 | Windows / macOS / Linux</p>
+  <p>v1.1.0 | MIT License | Antigravity 2.34+ (已适配 2.39.0) | Node.js &gt;= 22 | Windows / macOS / Linux</p>
   <p>
     <a href="#主要特性">主要特性</a> |
     <a href="#快速安装">快速安装</a> |
@@ -23,6 +23,11 @@
 
 - **开箱自动注入**：通过插件 `SessionStart` 钩子与 MCP 服务自动拉起轻量后台守护进程，启动 Antigravity 即可自动注入，告别每次手动双击脚本。
 - **右侧边栏可视化控制台（MCP App UI）**：不占用左侧边栏多余空间，直接挂载在右侧面板 `+` 菜单中的「**壁纸设置**」，与聊天窗口同屏对照，实时预览。
+- **Wallpaper Engine（壁纸引擎）一键导入**：
+  - 自动读取 Steam 注册表与 `libraryfolders.vdf`，扫描 `431960` 创意工坊、`myprojects` 及 `defaultprojects`；
+  - 支持在右侧面板中按标题/ID 搜索、按类型筛选（视频 / 场景 / 图片 / 网页）并懒加载预览图；
+  - **MP4 / WebM 视频壁纸**：内置本地 HTTP Range 流式服务，直接在背景流畅循环播放动态视频壁纸（不拷贝大文件），同时完整支持暗度与毛玻璃模糊；
+  - **Scene / Web / Image 壁纸**：自动导入高清原图或 `preview.gif` 动图。
 - **自定义壁纸库**：
   - 支持在面板中**点击选图 / 拖拽上传**，或直接**粘贴本机路径导入**；
   - Windows 下超过 1.5MB 的大图会自动无损比例缩放压缩（避免 Chromium 丢弃超大 CSS data URL）；
@@ -91,6 +96,8 @@
 | `wallpaper_status` | 查看当前壁纸配置、守护进程状态与已收藏壁纸列表 |
 | `wallpaper_set` | 从本机图片路径导入、压缩并立即应用新壁纸 |
 | `wallpaper_style` | 实时调整 `enabled`、`dim`、`sidebarBlur`、`composerBlur`、`dialogBlurEnabled`、`dialogBlur` 或切换 `activeId` |
+| `wallpaper_scan_we` | 扫描本机 Steam Wallpaper Engine 创意工坊与内置壁纸库 |
+| `wallpaper_import_we` | 按 Wallpaper Engine 项目 ID 一键导入并应用（视频动态壁纸 / 场景预览图） |
 
 ---
 

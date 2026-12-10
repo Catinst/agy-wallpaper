@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import {
   addPresetFromBase64,
   addPresetFromFile,
+  addPresetFromWallpaperEngine,
   applyWallpaperNow,
   deletePreset,
   ensureWatchDaemon,
@@ -14,6 +15,11 @@ import {
   logLine,
   updateConfig,
 } from '../lib/wallpaper-core.mjs';
+import {
+  findWeItemById,
+  readWePreviewDataUrl,
+  scanWallpaperEngine,
+} from '../lib/wallpaper-engine.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const UI_URI = 'ui://agy-wallpaper/panel.html';
@@ -30,6 +36,8 @@ function serializeState(extra = {}) {
     presets: presets.map((p) => ({
       id: p.id,
       name: p.name,
+      kind: p.kind || 'image',
+      weId: p.weId || '',
       size: p.size || 0,
       createdAt: p.createdAt,
       previewUrl: getPresetDataUrl(p),
@@ -85,6 +93,29 @@ const TOOLS = [
       },
     },
   },
+  {
+    name: 'wallpaper_scan_we',
+    description: '扫描本机 Steam Wallpaper Engine 创意工坊与内置壁纸库，返回可导入壁纸列表（支持视频动态壁纸与图片/场景预览）。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        query: { type: 'string', description: '可选：按标题或工坊 ID 关键词过滤' },
+        type: { type: 'string', description: '可选：类型过滤（all / video / image / scene / web）' },
+        limit: { type: 'number', description: '最多返回条数，默认 50' },
+      },
+    },
+  },
+  {
+    name: 'wallpaper_import_we',
+    description: '按 Wallpaper Engine 项目 ID 一键导入壁纸并立即应用（视频壁纸直接流式动态播放，场景/图片自动导入高清图或 GIF 动图）。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        weId: { type: 'string', description: 'Wallpaper Engine 的创意工坊或项目目录 ID' },
+      },
+      required: ['weId'],
+    },
+  },
   // 以下为面板 UI 专用工具（对模型隐藏）
   {
     name: 'app_get_state',
@@ -113,6 +144,24 @@ const TOOLS = [
   {
     name: 'app_delete_preset',
     description: '从面板删除壁纸预设',
+    inputSchema: { type: 'object', properties: {} },
+    _meta: { ui: { visibility: ['app'] } },
+  },
+  {
+    name: 'app_scan_we',
+    description: '从面板扫描 Wallpaper Engine 壁纸库',
+    inputSchema: { type: 'object', properties: {} },
+    _meta: { ui: { visibility: ['app'] } },
+  },
+  {
+    name: 'app_we_preview',
+    description: '从面板按需读取单个 Wallpaper Engine 壁纸缩略图',
+    inputSchema: { type: 'object', properties: {} },
+    _meta: { ui: { visibility: ['app'] } },
+  },
+  {
+    name: 'app_import_we',
+    description: '从面板一键导入并应用 Wallpaper Engine 壁纸',
     inputSchema: { type: 'object', properties: {} },
     _meta: { ui: { visibility: ['app'] } },
   },
@@ -163,6 +212,36 @@ async function handleToolCall(name, args = {}) {
         structuredContent: { config, applyRes },
       };
     }
+    case 'wallpaper_scan_we': {
+      const res = scanWallpaperEngine({
+        query: args.query,
+        type: args.type,
+        limit: args.limit || 50,
+      });
+      const brief = {
+        roots: res.roots,
+        total: res.total,
+        items: res.items.map((x) => ({
+          id: x.id,
+          title: x.title,
+          type: x.type,
+          importKind: x.importKind,
+          source: x.source,
+        })),
+      };
+      return { content: [{ type: 'text', text: JSON.stringify(brief, null, 2) }], structuredContent: brief };
+    }
+    case 'wallpaper_import_we': {
+      const weItem = findWeItemById(args.weId);
+      if (!weItem) throw new Error(`未找到 Wallpaper Engine 项目 ID: ${args.weId}`);
+      const { item, config } = addPresetFromWallpaperEngine(weItem);
+      ensureWatchDaemon();
+      const applyRes = await applyWallpaperNow().catch((e) => ({ applied: false, reason: e.message }));
+      return {
+        content: [{ type: 'text', text: `已从 Wallpaper Engine 导入并应用「${item.name}」(${item.kind === 'video' ? '视频动态壁纸' : '图片壁纸'})，注入结果：${JSON.stringify(applyRes)}` }],
+        structuredContent: { item, config, applyRes },
+      };
+    }
     case 'app_get_state': {
       const payload = serializeState();
       return { content: [{ type: 'text', text: JSON.stringify(payload) }], structuredContent: payload };
@@ -190,6 +269,40 @@ async function handleToolCall(name, args = {}) {
     }
     case 'app_delete_preset': {
       deletePreset(args.id);
+      const applyRes = await applyWallpaperNow().catch((e) => ({ applied: false, reason: e.message }));
+      const payload = serializeState({ applyRes });
+      return { content: [{ type: 'text', text: JSON.stringify(payload) }], structuredContent: payload };
+    }
+    case 'app_scan_we': {
+      const res = scanWallpaperEngine({
+        query: args.query || '',
+        type: args.type || '',
+        limit: args.limit || 60,
+      });
+      const payload = {
+        roots: res.roots,
+        total: res.total,
+        items: res.items.map((x) => ({
+          id: x.id,
+          title: x.title,
+          type: x.type,
+          importKind: x.importKind,
+          hasPreview: Boolean(x.previewPath),
+        })),
+      };
+      return { content: [{ type: 'text', text: JSON.stringify(payload) }], structuredContent: payload };
+    }
+    case 'app_we_preview': {
+      const weItem = findWeItemById(args.id);
+      const url = weItem ? readWePreviewDataUrl(weItem.previewPath) : '';
+      const payload = { id: args.id, url };
+      return { content: [{ type: 'text', text: JSON.stringify(payload) }], structuredContent: payload };
+    }
+    case 'app_import_we': {
+      const weItem = findWeItemById(args.id);
+      if (!weItem) throw new Error('未找到对应的 Wallpaper Engine 项目');
+      addPresetFromWallpaperEngine(weItem);
+      ensureWatchDaemon();
       const applyRes = await applyWallpaperNow().catch((e) => ({ applied: false, reason: e.message }));
       const payload = serializeState({ applyRes });
       return { content: [{ type: 'text', text: JSON.stringify(payload) }], structuredContent: payload };

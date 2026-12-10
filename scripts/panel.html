@@ -207,6 +207,37 @@
     font-size: 12px;
   }
   .del-btn:hover { color: #f87171; }
+  .badge {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    font-size: 10px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, 0.68);
+    color: #e5e7eb;
+    pointer-events: none;
+  }
+  .we-bar {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .we-bar select {
+    padding: 5px 6px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: rgba(0, 0, 0, 0.35);
+    color: inherit;
+    font: inherit;
+  }
+  .we-list {
+    max-height: 260px;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 8px;
+  }
   .status {
     font-size: 12px;
     color: var(--muted);
@@ -277,6 +308,22 @@
   <div class="section">
     <div class="section-title">已收藏壁纸（点击切换）</div>
     <div id="presetGrid" class="grid"></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">从 Wallpaper Engine 导入（支持视频动态壁纸与场景预览）</div>
+    <div class="we-bar">
+      <input id="weQuery" type="text" placeholder="搜索壁纸引擎标题或 ID...">
+      <select id="weType">
+        <option value="all">全部</option>
+        <option value="video">视频</option>
+        <option value="scene">场景</option>
+        <option value="image">图片</option>
+        <option value="web">网页</option>
+      </select>
+      <button id="weScanBtn" class="btn">扫描</button>
+    </div>
+    <div id="weGrid" class="we-list" style="color: var(--muted); font-size: 12px;">点击「扫描」自动发现本机 Steam Wallpaper Engine 壁纸库</div>
   </div>
 
   <div id="status" class="status">正在连接壁纸服务...</div>
@@ -373,6 +420,13 @@ function render() {
     const img = new Image();
     img.src = p.previewUrl || '';
     img.alt = p.name;
+
+    if (p.kind === 'video') {
+      const badge = document.createElement('span');
+      badge.className = 'badge';
+      badge.textContent = '🎬 视频';
+      card.appendChild(badge);
+    }
 
     const foot = document.createElement('div');
     foot.className = 'card-foot';
@@ -496,6 +550,90 @@ byId('importPathBtn').onclick = async () => {
     setStatus('导入失败: ' + err.message);
   }
 };
+
+const wePreviewCache = new Map();
+let weScanSeq = 0;
+
+async function scanWeLibrary() {
+  const seq = ++weScanSeq;
+  const grid = byId('weGrid');
+  try {
+    setStatus('正在扫描本机 Wallpaper Engine 壁纸库...');
+    const res = await call('app_scan_we', {
+      query: byId('weQuery').value.trim(),
+      type: byId('weType').value,
+      limit: 60,
+    });
+    if (seq !== weScanSeq) return;
+    grid.replaceChildren();
+    if (!res.items || !res.items.length) {
+      grid.textContent = res.roots && res.roots.length
+        ? '未找到匹配的 Wallpaper Engine 壁纸。'
+        : '未检测到本机 Steam Wallpaper Engine 安装目录。';
+      setStatus(`扫描完成：共 0 项`);
+      return;
+    }
+    setStatus(`已发现 ${res.total} 项 Wallpaper Engine 壁纸（当前显示 ${res.items.length} 项）`);
+    const queue = [];
+    for (const item of res.items) {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.title = `${item.title} (${item.type}) - 点击导入并应用`;
+      card.onclick = async () => {
+        try {
+          setStatus(`正在导入「${item.title}」...`);
+          state = await call('app_import_we', { id: item.id });
+          render();
+          setStatus(`已导入并应用「${item.title}」${item.importKind === 'video' ? '（视频动态壁纸）' : ''}`);
+        } catch (err) {
+          setStatus('导入失败: ' + err.message);
+        }
+      };
+
+      const badge = document.createElement('span');
+      badge.className = 'badge';
+      badge.textContent = item.importKind === 'video' ? '🎬 视频' : item.type === 'scene' ? '✨ 场景' : '🖼️ 图片';
+
+      const img = new Image();
+      img.alt = item.title;
+      if (wePreviewCache.has(item.id)) {
+        img.src = wePreviewCache.get(item.id);
+      } else if (item.hasPreview) {
+        queue.push([item.id, img]);
+      }
+
+      const foot = document.createElement('div');
+      foot.className = 'card-foot';
+      const name = document.createElement('span');
+      name.className = 'card-name';
+      name.textContent = item.title;
+      foot.append(name);
+
+      card.append(badge, img, foot);
+      grid.append(card);
+    }
+
+    async function loadWorker() {
+      while (queue.length && seq === weScanSeq) {
+        const [id, imgEl] = queue.shift();
+        try {
+          const r = await call('app_we_preview', { id });
+          if (r && r.url) {
+            wePreviewCache.set(id, r.url);
+            imgEl.src = r.url;
+          }
+        } catch {}
+      }
+    }
+    Promise.all([loadWorker(), loadWorker()]);
+  } catch (err) {
+    setStatus('扫描壁纸引擎失败: ' + err.message);
+  }
+}
+
+byId('weScanBtn').onclick = scanWeLibrary;
+byId('weType').onchange = scanWeLibrary;
+byId('weQuery').onkeydown = (e) => { if (e.key === 'Enter') scanWeLibrary(); };
 
 (async () => {
   try {
