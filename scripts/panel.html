@@ -349,6 +349,21 @@
       <input id="contrastRange" type="range" min="50" max="150" step="2" value="100">
       <span id="contrastVal" class="val">100%</span>
     </div>
+    <div class="slider-row">
+      <span>水平位置</span>
+      <input id="posXRange" type="range" min="0" max="100" step="1" value="50">
+      <span id="posXVal" class="val">50%</span>
+    </div>
+    <div class="slider-row">
+      <span>垂直位置</span>
+      <input id="posYRange" type="range" min="0" max="100" step="1" value="50">
+      <span id="posYVal" class="val">50%</span>
+    </div>
+    <div class="slider-row">
+      <span>画面缩放</span>
+      <input id="zoomRange" type="range" min="100" max="200" step="2" value="100">
+      <span id="zoomVal" class="val">100%</span>
+    </div>
     <div class="inline-row">
       <span>填充模式</span>
       <select id="objectFitSelect">
@@ -448,7 +463,7 @@ let state = {
     enabled: true, dim: 0.5, sidebarBlur: 16, composerBlur: 20,
     dialogBlurEnabled: true, dialogBlur: 16,
     wallpaperBlur: 0, brightness: 100, saturate: 100, contrast: 100,
-    objectFit: 'cover', flip: false,
+    objectFit: 'cover', flip: false, posX: 50, posY: 50, zoom: 100,
     videoPaused: false, playbackRate: 1, videoVolume: 0, pauseOnBlur: true,
     activeId: '',
   },
@@ -566,6 +581,12 @@ function render() {
   byId('saturateVal').textContent = `${config.saturate ?? 100}%`;
   byId('contrastRange').value = config.contrast ?? 100;
   byId('contrastVal').textContent = `${config.contrast ?? 100}%`;
+  byId('posXRange').value = config.posX ?? 50;
+  byId('posXVal').textContent = `${config.posX ?? 50}%`;
+  byId('posYRange').value = config.posY ?? 50;
+  byId('posYVal').textContent = `${config.posY ?? 50}%`;
+  byId('zoomRange').value = config.zoom ?? 100;
+  byId('zoomVal').textContent = `${config.zoom ?? 100}%`;
   byId('objectFitSelect').value = config.objectFit || 'cover';
   const flipOn = Boolean(config.flip);
   byId('flipToggleBtn').dataset.on = String(flipOn);
@@ -704,6 +725,9 @@ function scheduleSliderUpdate() {
   byId('brightnessVal').textContent = `${byId('brightnessRange').value}%`;
   byId('saturateVal').textContent = `${byId('saturateRange').value}%`;
   byId('contrastVal').textContent = `${byId('contrastRange').value}%`;
+  byId('posXVal').textContent = `${byId('posXRange').value}%`;
+  byId('posYVal').textContent = `${byId('posYRange').value}%`;
+  byId('zoomVal').textContent = `${byId('zoomRange').value}%`;
   byId('rateVal').textContent = `${Number(byId('rateRange').value).toFixed(2)}x`;
   const v = Number(byId('volRange').value);
   byId('volVal').textContent = v <= 0 ? '静音' : `${v}%`;
@@ -719,6 +743,9 @@ function scheduleSliderUpdate() {
       brightness: Number(byId('brightnessRange').value),
       saturate: Number(byId('saturateRange').value),
       contrast: Number(byId('contrastRange').value),
+      posX: Number(byId('posXRange').value),
+      posY: Number(byId('posYRange').value),
+      zoom: Number(byId('zoomRange').value),
       playbackRate: Number(byId('rateRange').value),
       videoVolume: Number(byId('volRange').value),
     }, '参数已实时更新');
@@ -745,7 +772,10 @@ byId('flipToggleBtn').onclick = () => {
 };
 
 byId('resetColorBtn').onclick = () => {
-  applyPatch({ wallpaperBlur: 0, brightness: 100, saturate: 100, contrast: 100, objectFit: 'cover', flip: false }, '已重置画面参数');
+  applyPatch({
+    wallpaperBlur: 0, brightness: 100, saturate: 100, contrast: 100,
+    posX: 50, posY: 50, zoom: 100, objectFit: 'cover', flip: false,
+  }, '已重置画面参数');
 };
 
 byId('videoPauseBtn').onclick = () => {
@@ -761,7 +791,7 @@ byId('pauseOnBlurBtn').onclick = () => {
 for (const id of [
   'dimRange', 'sidebarBlurRange', 'composerBlurRange', 'dialogBlurRange',
   'wpBlurRange', 'brightnessRange', 'saturateRange', 'contrastRange',
-  'rateRange', 'volRange',
+  'posXRange', 'posYRange', 'zoomRange', 'rateRange', 'volRange',
 ]) {
   byId(id).oninput = scheduleSliderUpdate;
 }
