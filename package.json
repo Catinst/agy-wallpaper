@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Dynamic wallpaper and frosted glass theme plugin for Antigravity 2.0 with visual side-pane controls and zero-flicker CDP injection.",
+  "description": "Custom wallpaper and frosted glass theme plugin for Antigravity 2.0 with visual side-pane controls and zero-flicker CDP injection.",
   "license": "MIT",
   "engines": {
     "node": ">=22.0.0"

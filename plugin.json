@@ -2,7 +2,7 @@
   "name": "agy-wallpaper",
   "displayName": "Agy Wallpaper",
   "version": "1.0.0",
-  "description": "Antigravity 动态壁纸与毛玻璃主题插件：随客户端自动注入，支持自定义壁纸库、右侧边栏实时调参面板（暗度/侧栏/输入框/设置弹窗模糊）及零闪烁热更新。",
+  "description": "Antigravity 自定义壁纸与毛玻璃主题插件：随客户端自动注入，支持自定义壁纸库、右侧边栏实时调参面板（暗度/侧栏/输入框/设置弹窗模糊）及零闪烁热更新。",
   "logo": "assets/logo.svg",
   "homepage": "https://github.com/Catinst/agy-wallpaper",
   "repository": "https://github.com/Catinst/agy-wallpaper",
