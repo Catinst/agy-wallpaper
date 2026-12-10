@@ -385,7 +385,10 @@
     <summary><span>🎬 视频播放与性能控制</span><span id="videoStateHint" style="font-weight:400">待机</span></summary>
     <div class="inline-row">
       <span>播放状态</span>
-      <button id="videoPauseBtn" class="mini-switch" data-on="true">播放中</button>
+      <div style="display:flex;gap:6px;">
+        <button id="videoPauseBtn" class="mini-switch" data-on="true">播放中</button>
+        <button id="captureFrameBtn" class="mini-switch" title="把当前视频画面保存为静态壁纸并彻底卸载视频释放GPU">📸 截帧转静图</button>
+      </div>
     </div>
     <div class="inline-row">
       <span>画质 / GPU 占用</span>
@@ -797,7 +800,19 @@ byId('resetColorBtn').onclick = () => {
 
 byId('videoPauseBtn').onclick = () => {
   const next = !state.config.videoPaused;
-  applyPatch({ videoPaused: next }, next ? '视频已暂停' : '视频已恢复播放');
+  applyPatch({ videoPaused: next }, next ? '视频已暂停（定格当前帧）' : '视频已恢复播放');
+};
+
+byId('captureFrameBtn').onclick = async () => {
+  try {
+    setStatus('正在截取当前视频画面为静态壁纸...');
+    const res = await call('app_capture_frame', {});
+    state = res;
+    render();
+    setStatus(`已截取并切换为静态壁纸「${res.capturedName || '视频静帧'}」（已释放视频 GPU）`);
+  } catch (err) {
+    setStatus('截帧失败: ' + err.message);
+  }
 };
 
 byId('videoQualitySelect').onchange = () => {

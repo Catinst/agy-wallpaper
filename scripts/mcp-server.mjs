@@ -7,6 +7,7 @@ import {
   addPresetFromFile,
   addPresetFromWallpaperEngine,
   applyWallpaperNow,
+  captureCurrentVideoFrame,
   deletePreset,
   ensureWatchDaemon,
   getPresetDataUrl,
@@ -193,6 +194,12 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: {} },
     _meta: { ui: { visibility: ['app'] } },
   },
+  {
+    name: 'app_capture_frame',
+    description: '将当前正在显示的视频帧截取并保存为静态高清壁纸以释放 GPU',
+    inputSchema: { type: 'object', properties: {} },
+    _meta: { ui: { visibility: ['app'] } },
+  },
 ];
 
 async function handleToolCall(name, args = {}) {
@@ -349,6 +356,12 @@ async function handleToolCall(name, args = {}) {
     case 'app_open_dir': {
       const res = openPresetLocation(args.id || '');
       return { content: [{ type: 'text', text: JSON.stringify(res) }], structuredContent: res };
+    }
+    case 'app_capture_frame': {
+      const added = await captureCurrentVideoFrame();
+      const applyRes = await applyWallpaperNow().catch((e) => ({ applied: false, reason: e.message }));
+      const payload = serializeState({ applyRes, capturedName: added.item.name });
+      return { content: [{ type: 'text', text: JSON.stringify(payload) }], structuredContent: payload };
     }
     default:
       throw new Error(`未知工具: ${name}`);
