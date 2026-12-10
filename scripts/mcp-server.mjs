@@ -337,7 +337,7 @@ async function handleToolCall(name, args = {}) {
     }
     case 'app_we_preview': {
       const weItem = findWeItemById(args.id);
-      const url = weItem ? readWePreviewDataUrl(weItem.previewPath) : '';
+      const url = weItem ? readWePreviewDataUrl(weItem.previewPath, weItem.id) : '';
       const payload = { id: args.id, url };
       return { content: [{ type: 'text', text: JSON.stringify(payload) }], structuredContent: payload };
     }

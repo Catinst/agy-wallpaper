@@ -3,7 +3,7 @@
   <h1>Agy Wallpaper</h1>
   <p><strong>Antigravity 2.0 自定义壁纸与毛玻璃主题插件</strong></p>
   <p>零侵入 CDP 运行时注入 · 自定义壁纸库 · 右侧边栏可视化控制台 · 暗度/侧栏/输入框/设置弹窗独立毛玻璃调参</p>
-  <p>v1.3.7 | MIT License | Antigravity 2.34+ (已适配 2.39.0) | Node.js &gt;= 22 | Windows / macOS / Linux</p>
+  <p>v1.3.8 | MIT License | Antigravity 2.34+ (已适配 2.39.0) | Node.js &gt;= 22 | Windows / macOS / Linux</p>
   <p>
     <a href="#主要特性">主要特性</a> |
     <a href="#快速安装">快速安装</a> |

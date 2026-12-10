@@ -1011,18 +1011,15 @@ async function scanWeLibrary(force = false) {
       grid.append(card);
     }
 
-    // 仅在卡片进入可视区域时按需加载缩略图，避免一次性传输大量 GIF 阻塞
+    // 仅在卡片进入可视区域时入队，并通过最多 3 并发队列限流，绝不触发宿主 24 并发上限
     if (queue.length) {
       const pendingMap = new Map();
-      const io = new IntersectionObserver((entries) => {
-        for (const ent of entries) {
-          if (!ent.isIntersecting) continue;
-          const wrapEl = ent.target;
-          io.unobserve(wrapEl);
-          const pair = pendingMap.get(wrapEl);
-          if (!pair || seq !== weScanSeq) continue;
-          pendingMap.delete(wrapEl);
-          const [id, thumb] = pair;
+      const loadQueue = [];
+      let activeWorkers = 0;
+      const pump = () => {
+        while (activeWorkers < 3 && loadQueue.length && seq === weScanSeq) {
+          const [id, thumb] = loadQueue.shift();
+          activeWorkers++;
           call('app_we_preview', { id }).then((r) => {
             if (seq !== weScanSeq) return;
             if (r && r.url) {
@@ -1033,8 +1030,24 @@ async function scanWeLibrary(force = false) {
             }
           }).catch(() => {
             if (seq === weScanSeq) thumb.showFail('预览加载失败');
+          }).finally(() => {
+            activeWorkers--;
+            pump();
           });
         }
+      };
+
+      const io = new IntersectionObserver((entries) => {
+        for (const ent of entries) {
+          if (!ent.isIntersecting) continue;
+          const wrapEl = ent.target;
+          io.unobserve(wrapEl);
+          const pair = pendingMap.get(wrapEl);
+          if (!pair || seq !== weScanSeq) continue;
+          pendingMap.delete(wrapEl);
+          loadQueue.push(pair);
+        }
+        pump();
       }, { root: grid, rootMargin: '80px' });
       for (const [id, thumb] of queue) {
         pendingMap.set(thumb.wrap, [id, thumb]);
