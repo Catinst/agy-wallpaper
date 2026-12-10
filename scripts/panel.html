@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agy Wallpaper</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    font: 13px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --bg: var(--color-background-primary, transparent);
+    --fg: var(--color-text-primary, #e5e7eb);
+    --muted: var(--color-text-secondary, #9ca3af);
+    --card: rgba(255, 255, 255, 0.06);
+    --border: rgba(255, 255, 255, 0.14);
+    --accent: #38bdf8;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    background: transparent !important;
+  }
+  body {
+    margin: 0;
+    padding: 14px;
+    color: var(--fg);
+  }
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .title { font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+  .switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: inherit;
+    font: inherit;
+  }
+  .switch[data-on="true"] {
+    border-color: rgba(56, 189, 248, 0.6);
+    background: rgba(56, 189, 248, 0.16);
+  }
+  .section {
+    background: rgba(17, 17, 20, 0.58);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+  }
+  .preview-stage {
+    position: relative;
+    border-radius: 8px;
+    padding: 18px 14px;
+    overflow: hidden;
+    background-size: cover;
+    background-position: center;
+    border: 1px solid var(--border);
+  }
+  .preview-composer {
+    border-radius: 14px;
+    padding: 10px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  }
+  .preview-composer-card {
+    background: rgba(21, 21, 26, 0.34);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.72);
+  }
+  .preview-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 8px;
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.6);
+  }
+  .section-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .slider-row {
+    display: grid;
+    grid-template-columns: 76px 1fr 44px;
+    align-items: center;
+    gap: 8px;
+    margin: 6px 0;
+  }
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 8px 0 4px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .mini-switch {
+    padding: 2px 8px;
+    font-size: 11px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: inherit;
+    cursor: pointer;
+  }
+  .mini-switch[data-on="true"] {
+    border-color: rgba(56, 189, 248, 0.6);
+    background: rgba(56, 189, 248, 0.16);
+  }
+  .slider-row.disabled {
+    opacity: 0.45;
+  }
+  input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+  .val { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 12px; }
+  .upload-zone {
+    border: 1.5px dashed var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+  .upload-zone:hover, .upload-zone.drag {
+    border-color: var(--accent);
+    background: rgba(56, 189, 248, 0.08);
+  }
+  .path-row {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  input[type="text"] {
+    flex: 1;
+    min-width: 0;
+    padding: 6px 8px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: rgba(0, 0, 0, 0.22);
+    color: inherit;
+    font: inherit;
+  }
+  button.btn {
+    padding: 6px 10px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.08);
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  button.btn:hover { background: rgba(255, 255, 255, 0.16); }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 8px;
+  }
+  .card {
+    position: relative;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 2px solid transparent;
+    background: rgba(0, 0, 0, 0.25);
+    cursor: pointer;
+  }
+  .card.active { border-color: var(--accent); }
+  .card img {
+    display: block;
+    width: 100%;
+    height: 70px;
+    object-fit: cover;
+  }
+  .card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 6px;
+    font-size: 11px;
+    gap: 4px;
+  }
+  .card-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+  }
+  .del-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 0 3px;
+    font-size: 12px;
+  }
+  .del-btn:hover { color: #f87171; }
+  .status {
+    font-size: 12px;
+    color: var(--muted);
+    min-height: 18px;
+    margin-top: 6px;
+  }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div class="title">🖼️ 壁纸与毛玻璃设置</div>
+    <button id="toggleBtn" class="switch" data-on="true">已开启</button>
+  </div>
+
+  <div class="section">
+    <div class="section-title">外观参数（拖动实时生效）</div>
+    <div class="slider-row">
+      <span>背景暗度</span>
+      <input id="dimRange" type="range" min="0" max="0.9" step="0.02" value="0.5">
+      <span id="dimVal" class="val">0.50</span>
+    </div>
+    <div class="slider-row">
+      <span>侧栏模糊</span>
+      <input id="sidebarBlurRange" type="range" min="0" max="36" step="1" value="16">
+      <span id="sidebarBlurVal" class="val">16px</span>
+    </div>
+    <div class="slider-row">
+      <span>输入框模糊</span>
+      <input id="composerBlurRange" type="range" min="0" max="36" step="1" value="20">
+      <span id="composerBlurVal" class="val">20px</span>
+    </div>
+    <div class="toggle-row">
+      <span>设置背景模糊</span>
+      <button id="dialogBlurToggleBtn" class="mini-switch" data-on="true">已启用</button>
+    </div>
+    <div id="dialogBlurRow" class="slider-row">
+      <span>设置模糊度</span>
+      <input id="dialogBlurRange" type="range" min="0" max="36" step="1" value="16">
+      <span id="dialogBlurVal" class="val">16px</span>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">输入框毛玻璃实时预览</div>
+    <div id="previewStage" class="preview-stage">
+      <div id="previewComposer" class="preview-composer">
+        <div class="preview-composer-card">输入消息，@ 引用，/ 选择操作</div>
+        <div class="preview-footer">
+          <span>+ · 模型选择</span>
+          <span>Turbo · 发送</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">添加自定义壁纸</div>
+    <div id="dropZone" class="upload-zone">
+      点击选择或拖拽图片到这里（自动压缩大图并收藏）
+      <input id="fileInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+    </div>
+    <div class="path-row">
+      <input id="pathInput" type="text" placeholder="或粘贴本机图片路径，例如 E:\Pictures\bg.jpg">
+      <button id="importPathBtn" class="btn">导入</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">已收藏壁纸（点击切换）</div>
+    <div id="presetGrid" class="grid"></div>
+  </div>
+
+  <div id="status" class="status">正在连接壁纸服务...</div>
+
+<script>
+const byId = (id) => document.getElementById(id);
+const pending = new Map();
+let serial = 0;
+let state = { config: { enabled: true, dim: 0.5, sidebarBlur: 16, composerBlur: 20, dialogBlurEnabled: true, dialogBlur: 16, activeId: '' }, presets: [] };
+let sliderTimer = null;
+
+function request(method, params) {
+  const id = ++serial;
+  return new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => { pending.delete(id); reject(Error('请求超时')); }, 30000);
+    pending.set(id, { resolve, reject, timeout });
+    parent.postMessage({ jsonrpc: '2.0', id, method, params }, '*');
+  });
+}
+
+window.addEventListener('message', (event) => {
+  if (event.source !== parent) return;
+  const msg = event.data;
+  const wait = pending.get(msg?.id);
+  if (!wait || msg.jsonrpc !== '2.0' || (!('result' in msg) && !msg.error)) return;
+  clearTimeout(wait.timeout);
+  pending.delete(msg.id);
+  if (msg.error) wait.reject(Error(msg.error.message));
+  else wait.resolve(msg.result);
+});
+
+async function call(name, args = {}) {
+  const r = await request('tools/call', { name, arguments: args });
+  if (r.isError) throw Error(r.content?.[0]?.text || '调用失败');
+  return r.structuredContent ?? JSON.parse(r.content[0].text);
+}
+
+function setStatus(text) {
+  byId('status').textContent = text;
+}
+
+function updatePreview() {
+  const { config, presets } = state;
+  const active = presets.find((p) => p.id === config.activeId) || presets[0];
+  const stage = byId('previewStage');
+  const comp = byId('previewComposer');
+  const dim = Number(byId('dimRange').value);
+  const cBlur = Number(byId('composerBlurRange').value);
+  if (active && active.previewUrl && config.enabled) {
+    stage.style.backgroundImage = `linear-gradient(rgba(0,0,0,${dim}), rgba(0,0,0,${dim})), url("${active.previewUrl}")`;
+  } else {
+    stage.style.backgroundImage = 'none';
+    stage.style.backgroundColor = '#0d0d11';
+  }
+  comp.style.backgroundColor = 'rgba(13, 13, 17, 0.28)';
+  comp.style.backdropFilter = `blur(${cBlur}px) saturate(150%)`;
+  comp.style.webkitBackdropFilter = `blur(${cBlur}px) saturate(150%)`;
+}
+
+function render() {
+  const { config, presets } = state;
+  const toggleBtn = byId('toggleBtn');
+  toggleBtn.dataset.on = String(!!config.enabled);
+  toggleBtn.textContent = config.enabled ? '已开启' : '已关闭';
+
+  byId('dimRange').value = config.dim;
+  byId('dimVal').textContent = Number(config.dim).toFixed(2);
+  byId('sidebarBlurRange').value = config.sidebarBlur;
+  byId('sidebarBlurVal').textContent = `${config.sidebarBlur}px`;
+  byId('composerBlurRange').value = config.composerBlur;
+  byId('composerBlurVal').textContent = `${config.composerBlur}px`;
+
+  const dOn = config.dialogBlurEnabled !== false;
+  const dBtn = byId('dialogBlurToggleBtn');
+  dBtn.dataset.on = String(dOn);
+  dBtn.textContent = dOn ? '已启用' : '已关闭';
+  byId('dialogBlurRow').classList.toggle('disabled', !dOn);
+  byId('dialogBlurRange').disabled = !dOn;
+  byId('dialogBlurRange').value = config.dialogBlur ?? 16;
+  byId('dialogBlurVal').textContent = `${config.dialogBlur ?? 16}px`;
+  updatePreview();
+
+  const grid = byId('presetGrid');
+  grid.replaceChildren();
+  if (!presets.length) {
+    grid.textContent = '暂无壁纸，请先上传或导入图片。';
+    return;
+  }
+  for (const p of presets) {
+    const card = document.createElement('div');
+    card.className = 'card' + (p.id === config.activeId ? ' active' : '');
+    card.onclick = () => applyPatch({ activeId: p.id, enabled: true }, `已切换壁纸：${p.name}`);
+
+    const img = new Image();
+    img.src = p.previewUrl || '';
+    img.alt = p.name;
+
+    const foot = document.createElement('div');
+    foot.className = 'card-foot';
+    const name = document.createElement('span');
+    name.className = 'card-name';
+    name.textContent = p.name;
+    const del = document.createElement('button');
+    del.className = 'del-btn';
+    del.title = '删除预设';
+    del.textContent = '✕';
+    del.onclick = async (e) => {
+      e.stopPropagation();
+      try {
+        setStatus('正在删除...');
+        state = await call('app_delete_preset', { id: p.id });
+        render();
+        setStatus('已删除壁纸预设');
+      } catch (err) {
+        setStatus(err.message);
+      }
+    };
+    foot.append(name, del);
+    card.append(img, foot);
+    grid.append(card);
+  }
+}
+
+async function applyPatch(patch, okText) {
+  try {
+    const res = await call('app_update_style', patch);
+    if (res && res.config) {
+      state.config = res.config;
+      if (Array.isArray(res.presets)) state.presets = res.presets;
+    }
+    render();
+    if (okText) setStatus(okText);
+  } catch (err) {
+    setStatus('应用失败: ' + err.message);
+  }
+}
+
+function scheduleSliderUpdate() {
+  byId('dimVal').textContent = Number(byId('dimRange').value).toFixed(2);
+  byId('sidebarBlurVal').textContent = `${byId('sidebarBlurRange').value}px`;
+  byId('composerBlurVal').textContent = `${byId('composerBlurRange').value}px`;
+  byId('dialogBlurVal').textContent = `${byId('dialogBlurRange').value}px`;
+  updatePreview();
+  clearTimeout(sliderTimer);
+  sliderTimer = setTimeout(() => {
+    applyPatch({
+      dim: Number(byId('dimRange').value),
+      sidebarBlur: Number(byId('sidebarBlurRange').value),
+      composerBlur: Number(byId('composerBlurRange').value),
+      dialogBlur: Number(byId('dialogBlurRange').value),
+    }, '参数已实时更新');
+  }, 150);
+}
+
+byId('toggleBtn').onclick = () => {
+  const next = !state.config.enabled;
+  applyPatch({ enabled: next }, next ? '壁纸已开启' : '壁纸已关闭');
+};
+
+byId('dialogBlurToggleBtn').onclick = () => {
+  const next = state.config.dialogBlurEnabled === false;
+  applyPatch({ dialogBlurEnabled: next }, next ? '已启用设置背景模糊' : '已关闭设置背景模糊');
+};
+
+byId('dimRange').oninput = scheduleSliderUpdate;
+byId('sidebarBlurRange').oninput = scheduleSliderUpdate;
+byId('composerBlurRange').oninput = scheduleSliderUpdate;
+byId('dialogBlurRange').oninput = scheduleSliderUpdate;
+
+const dropZone = byId('dropZone');
+const fileInput = byId('fileInput');
+dropZone.onclick = () => fileInput.click();
+dropZone.ondragover = (e) => { e.preventDefault(); dropZone.classList.add('drag'); };
+dropZone.ondragleave = () => dropZone.classList.remove('drag');
+dropZone.ondrop = (e) => {
+  e.preventDefault();
+  dropZone.classList.remove('drag');
+  if (e.dataTransfer.files?.[0]) handleUploadFile(e.dataTransfer.files[0]);
+};
+fileInput.onchange = (e) => {
+  if (e.target.files?.[0]) handleUploadFile(e.target.files[0]);
+  e.target.value = '';
+};
+
+function handleUploadFile(file) {
+  if (file.size > 15 * 1024 * 1024) {
+    setStatus('图片超过 15MB，请直接粘贴本机文件路径导入');
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = async () => {
+    try {
+      setStatus('正在处理并应用壁纸...');
+      state = await call('app_upload_preset', {
+        dataUrl: String(reader.result || ''),
+        fileName: file.name || 'wallpaper.png',
+      });
+      render();
+      setStatus('新壁纸已收藏并生效');
+    } catch (err) {
+      setStatus('上传失败: ' + err.message);
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+byId('importPathBtn').onclick = async () => {
+  const p = byId('pathInput').value.trim();
+  if (!p) return;
+  try {
+    setStatus('正在导入并应用...');
+    state = await call('app_import_path', { imagePath: p });
+    byId('pathInput').value = '';
+    render();
+    setStatus('已导入并应用新壁纸');
+  } catch (err) {
+    setStatus('导入失败: ' + err.message);
+  }
+};
+
+(async () => {
+  try {
+    await request('ui/initialize', {
+      appInfo: { name: 'agy-wallpaper', version: '1.0.0' },
+      appCapabilities: {},
+      protocolVersion: '2026-01-26',
+    });
+    parent.postMessage({ jsonrpc: '2.0', method: 'ui/notifications/initialized', params: {} }, '*');
+    state = await call('app_get_state');
+    render();
+    setStatus('壁纸服务已就绪');
+  } catch (err) {
+    setStatus('初始化失败: ' + err.message);
+  }
+})();
+</script>
+</body>
+</html>

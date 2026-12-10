@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "agy_wallpaper": {
+      "command": "node",
+      "args": [
+        "${PLUGIN_ROOT}/scripts/mcp-server.mjs"
+      ]
+    }
+  }
+}
