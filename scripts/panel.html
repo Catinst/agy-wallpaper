@@ -228,10 +228,11 @@
     position: absolute;
     top: 4px;
     left: 4px;
+    z-index: 2;
     font-size: 10px;
     padding: 1px 5px;
     border-radius: 4px;
-    background: rgba(0, 0, 0, 0.68);
+    background: rgba(0, 0, 0, 0.72);
     color: #e5e7eb;
     pointer-events: none;
   }
@@ -418,7 +419,7 @@
     </div>
     <div class="slider-row">
       <span>播放倍速</span>
-      <input id="rateRange" type="range" min="0.25" max="2" step="0.05" value="1">
+      <input id="rateRange" type="range" min="0.05" max="2" step="0.05" value="1">
       <span id="rateVal" class="val">1.00x</span>
     </div>
     <div class="slider-row">
@@ -684,6 +685,11 @@ function render() {
       const badge = document.createElement('span');
       badge.className = 'badge';
       badge.textContent = '🎬 视频';
+      card.appendChild(badge);
+    } else if (p.hdExtracted) {
+      const badge = document.createElement('span');
+      badge.className = 'badge';
+      badge.textContent = p.resolution ? `✨ ${p.resolution}` : '✨ 高清';
       card.appendChild(badge);
     }
 
