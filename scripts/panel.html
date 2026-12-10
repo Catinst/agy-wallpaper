@@ -948,7 +948,7 @@ async function scanWeLibrary(force = false) {
     const res = await call('app_scan_we', {
       query: byId('weQuery').value.trim(),
       type: byId('weType').value,
-      limit: 24,
+      limit: 200,
       force,
     });
     if (seq !== weScanSeq) return;
