@@ -327,10 +327,18 @@ async function handleToolCall(name, args = {}) {
     case 'app_import_we': {
       const weItem = findWeItemById(args.id);
       if (!weItem) throw new Error('未找到对应的 Wallpaper Engine 项目');
-      addPresetFromWallpaperEngine(weItem);
+      const added = addPresetFromWallpaperEngine(weItem);
       ensureWatchDaemon();
       const applyRes = await applyWallpaperNow().catch((e) => ({ applied: false, reason: e.message }));
-      const payload = serializeState({ applyRes });
+      const imported = {
+        name: added.item.name,
+        kind: added.item.kind || 'image',
+        type: weItem.type,
+        hdExtracted: Boolean(added.item.hdExtracted),
+        resolution: added.item.resolution || '',
+        isSceneFallback: weItem.type === 'scene' && !added.item.hdExtracted,
+      };
+      const payload = serializeState({ applyRes, imported });
       return { content: [{ type: 'text', text: JSON.stringify(payload) }], structuredContent: payload };
     }
     case 'app_open_dir': {

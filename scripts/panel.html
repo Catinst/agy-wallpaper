@@ -178,11 +178,28 @@
     cursor: pointer;
   }
   .card.active { border-color: var(--accent); }
-  .card img {
-    display: block;
+  .thumb-wrap {
+    position: relative;
     width: 100%;
     height: 70px;
+    background: rgba(0, 0, 0, 0.32);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .thumb-wrap img {
+    display: block;
+    width: 100%;
+    height: 100%;
     object-fit: cover;
+  }
+  .thumb-fallback {
+    font-size: 11px;
+    color: var(--muted);
+    text-align: center;
+    padding: 0 6px;
+    line-height: 1.3;
   }
   .card-foot {
     display: flex;
@@ -490,6 +507,34 @@ function updatePreview() {
   comp.style.webkitBackdropFilter = `blur(${cBlur}px) saturate(150%)`;
 }
 
+function createThumbWrap(altText) {
+  const wrap = document.createElement('div');
+  wrap.className = 'thumb-wrap';
+  const img = new Image();
+  img.alt = altText || '';
+  img.style.display = 'none';
+  const fb = document.createElement('span');
+  fb.className = 'thumb-fallback';
+  fb.textContent = '加载中...';
+
+  const showFail = (msg = '预览加载失败') => {
+    img.style.display = 'none';
+    fb.textContent = msg;
+    fb.style.display = 'block';
+  };
+  const setUrl = (url) => {
+    if (!url) { showFail('预览加载失败'); return; }
+    img.onload = () => {
+      fb.style.display = 'none';
+      img.style.display = 'block';
+    };
+    img.onerror = () => showFail('预览加载失败');
+    img.src = url;
+  };
+  wrap.append(img, fb);
+  return { wrap, img, setUrl, showFail };
+}
+
 function render() {
   const { config, presets } = state;
   const toggleBtn = byId('toggleBtn');
@@ -557,13 +602,14 @@ function render() {
     card.className = 'card' + (p.id === config.activeId ? ' active' : '');
     card.onclick = () => applyPatch({ activeId: p.id, enabled: true }, `已切换壁纸：${p.name}`);
 
-    const img = new Image();
-    img.alt = p.name;
+    const thumb = createThumbWrap(p.name);
     const cached = p.previewUrl || presetPreviewCache.get(p.id);
     if (cached) {
-      img.src = cached;
+      thumb.setUrl(cached);
     } else if (p.hasPreview !== false) {
-      lazyQueue.push([p.id, img]);
+      lazyQueue.push([p.id, thumb]);
+    } else {
+      thumb.showFail('无预览图');
     }
 
     if (p.kind === 'video') {
@@ -608,7 +654,7 @@ function render() {
       }
     };
     foot.append(name, locate, del);
-    card.append(img, foot);
+    card.append(thumb.wrap, foot);
     grid.append(card);
   }
 
@@ -616,15 +662,19 @@ function render() {
   if (lazyQueue.length) {
     async function worker() {
       while (lazyQueue.length && seq === presetRenderSeq) {
-        const [id, imgEl] = lazyQueue.shift();
+        const [id, thumb] = lazyQueue.shift();
         try {
           const r = await call('app_preset_preview', { id });
           if (r && r.url) {
             presetPreviewCache.set(id, r.url);
-            imgEl.src = r.url;
+            thumb.setUrl(r.url);
             if (id === state.config.activeId) updatePreview();
+          } else {
+            thumb.showFail('预览加载失败');
           }
-        } catch {}
+        } catch {
+          thumb.showFail('预览加载失败');
+        }
       }
     }
     Promise.all([worker(), worker()]);
@@ -808,9 +858,19 @@ async function scanWeLibrary(force = false) {
       card.onclick = async () => {
         try {
           setStatus(`正在导入「${item.title}」...`);
-          state = await call('app_import_we', { id: item.id });
+          const res = await call('app_import_we', { id: item.id });
+          state = res;
           render();
-          setStatus(`已导入并应用「${item.title}」${item.importKind === 'video' ? '（视频动态壁纸）' : ''}`);
+          const imp = res.imported || {};
+          if (imp.kind === 'video') {
+            setStatus(`已导入并应用「${item.title}」（视频动态壁纸）`);
+          } else if (imp.hdExtracted) {
+            setStatus(`已导入并应用「${item.title}」（已提取高清原图 ${imp.resolution || ''}）`);
+          } else if (imp.isSceneFallback) {
+            setStatus(`已导入「${item.title}」（高清提取失败，已回退至 preview 缩略图）`);
+          } else {
+            setStatus(`已导入并应用「${item.title}」`);
+          }
         } catch (err) {
           setStatus('导入失败: ' + err.message);
         }
@@ -820,12 +880,13 @@ async function scanWeLibrary(force = false) {
       badge.className = 'badge';
       badge.textContent = item.importKind === 'video' ? '🎬 视频' : item.type === 'scene' ? '✨ 场景' : '🖼️ 图片';
 
-      const img = new Image();
-      img.alt = item.title;
+      const thumb = createThumbWrap(item.title);
       if (wePreviewCache.has(item.id)) {
-        img.src = wePreviewCache.get(item.id);
+        thumb.setUrl(wePreviewCache.get(item.id));
       } else if (item.hasPreview) {
-        queue.push([item.id, img]);
+        queue.push([item.id, thumb]);
+      } else {
+        thumb.showFail('无预览图');
       }
 
       const foot = document.createElement('div');
@@ -835,7 +896,7 @@ async function scanWeLibrary(force = false) {
       name.textContent = item.title;
       foot.append(name);
 
-      card.append(badge, img, foot);
+      card.append(badge, thumb.wrap, foot);
       grid.append(card);
     }
 
@@ -845,23 +906,28 @@ async function scanWeLibrary(force = false) {
       const io = new IntersectionObserver((entries) => {
         for (const ent of entries) {
           if (!ent.isIntersecting) continue;
-          const imgEl = ent.target;
-          io.unobserve(imgEl);
-          const id = pendingMap.get(imgEl);
-          if (!id || seq !== weScanSeq) continue;
-          pendingMap.delete(imgEl);
+          const wrapEl = ent.target;
+          io.unobserve(wrapEl);
+          const pair = pendingMap.get(wrapEl);
+          if (!pair || seq !== weScanSeq) continue;
+          pendingMap.delete(wrapEl);
+          const [id, thumb] = pair;
           call('app_we_preview', { id }).then((r) => {
             if (seq !== weScanSeq) return;
             if (r && r.url) {
               wePreviewCache.set(id, r.url);
-              imgEl.src = r.url;
+              thumb.setUrl(r.url);
+            } else {
+              thumb.showFail('预览加载失败');
             }
-          }).catch(() => {});
+          }).catch(() => {
+            if (seq === weScanSeq) thumb.showFail('预览加载失败');
+          });
         }
       }, { root: grid, rootMargin: '80px' });
-      for (const [id, imgEl] of queue) {
-        pendingMap.set(imgEl, id);
-        io.observe(imgEl);
+      for (const [id, thumb] of queue) {
+        pendingMap.set(thumb.wrap, [id, thumb]);
+        io.observe(thumb.wrap);
       }
     }
   } catch (err) {
