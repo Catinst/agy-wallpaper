@@ -1,5 +1,11 @@
 <div align="center">
-  <img src="assets/logo.svg" width="80" height="80" alt="Agy Wallpaper Logo" />
+  <p>
+    <img src="assets/jiqimao-wave.png" width="112" alt="极其猫 · 你是极其对的喵" />
+    &nbsp;&nbsp;&nbsp;
+    <img src="assets/logo.svg" width="84" height="84" alt="Agy Wallpaper Logo" />
+    &nbsp;&nbsp;&nbsp;
+    <img src="assets/jiqimao-amazed.png" width="112" alt="极其猫 · 星星眼" />
+  </p>
   <h1>Agy Wallpaper</h1>
   <p><strong>Antigravity 2.0 背景壁纸、Wallpaper Engine 动态壁纸导入与全界面毛玻璃美化插件</strong></p>
 
