@@ -382,10 +382,18 @@
   </details>
 
   <details class="section" id="videoSection">
-    <summary><span>🎬 视频播放控制（动态壁纸）</span><span id="videoStateHint" style="font-weight:400">待机</span></summary>
+    <summary><span>🎬 视频播放与性能控制</span><span id="videoStateHint" style="font-weight:400">待机</span></summary>
     <div class="inline-row">
       <span>播放状态</span>
       <button id="videoPauseBtn" class="mini-switch" data-on="true">播放中</button>
+    </div>
+    <div class="inline-row">
+      <span>画质 / GPU 占用</span>
+      <select id="videoQualitySelect">
+        <option value="low">省电 (15fps · 480p)</option>
+        <option value="medium">均衡 (24fps · 720p · 推荐)</option>
+        <option value="high">原画 (60fps · 高GPU)</option>
+      </select>
     </div>
     <div class="slider-row">
       <span>播放倍速</span>
@@ -398,7 +406,11 @@
       <span id="volVal" class="val">静音</span>
     </div>
     <div class="inline-row">
-      <span>失焦自动暂停（省 GPU）</span>
+      <span>切换后台 / 最小化暂停</span>
+      <button id="pauseOnHiddenBtn" class="mini-switch" data-on="true">已开启</button>
+    </div>
+    <div class="inline-row">
+      <span>窗口失去焦点暂停</span>
       <button id="pauseOnBlurBtn" class="mini-switch" data-on="true">已开启</button>
     </div>
   </details>
@@ -464,7 +476,8 @@ let state = {
     dialogBlurEnabled: true, dialogBlur: 16,
     wallpaperBlur: 0, brightness: 100, saturate: 100, contrast: 100,
     objectFit: 'cover', flip: false, posX: 50, posY: 50, zoom: 100,
-    videoPaused: false, playbackRate: 1, videoVolume: 0, pauseOnBlur: true,
+    videoPaused: false, playbackRate: 1, videoVolume: 0,
+    pauseOnHidden: true, pauseOnBlur: true, videoQuality: 'medium',
     activeId: '',
   },
   presets: [],
@@ -604,7 +617,11 @@ function render() {
   const vol = config.videoVolume ?? 0;
   byId('volRange').value = vol;
   byId('volVal').textContent = vol <= 0 ? '静音' : `${vol}%`;
-  const pob = config.pauseOnBlur !== false;
+  byId('videoQualitySelect').value = config.videoQuality || 'medium';
+  const poh = config.pauseOnHidden !== false;
+  byId('pauseOnHiddenBtn').dataset.on = String(poh);
+  byId('pauseOnHiddenBtn').textContent = poh ? '已开启' : '已关闭';
+  const pob = Boolean(config.pauseOnBlur);
   byId('pauseOnBlurBtn').dataset.on = String(pob);
   byId('pauseOnBlurBtn').textContent = pob ? '已开启' : '已关闭';
 
@@ -783,9 +800,18 @@ byId('videoPauseBtn').onclick = () => {
   applyPatch({ videoPaused: next }, next ? '视频已暂停' : '视频已恢复播放');
 };
 
+byId('videoQualitySelect').onchange = () => {
+  applyPatch({ videoQuality: byId('videoQualitySelect').value }, '视频画质与帧率已更新');
+};
+
+byId('pauseOnHiddenBtn').onclick = () => {
+  const next = state.config.pauseOnHidden === false;
+  applyPatch({ pauseOnHidden: next }, next ? '已开启切换后台暂停' : '已关闭切换后台暂停');
+};
+
 byId('pauseOnBlurBtn').onclick = () => {
-  const next = state.config.pauseOnBlur === false;
-  applyPatch({ pauseOnBlur: next }, next ? '已开启失焦自动暂停' : '已关闭失焦自动暂停');
+  const next = !state.config.pauseOnBlur;
+  applyPatch({ pauseOnBlur: next }, next ? '已开启失去焦点暂停' : '已关闭失去焦点暂停');
 };
 
 for (const id of [
